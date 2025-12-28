@@ -73,7 +73,7 @@ Save to `{@artifacts_path}/plan.md`.
 - Set up Prisma client singleton
 - **Verification**: `pnpm prisma migrate dev` succeeds, database is accessible
 
-### [ ] Step: Landing Page with Email Waitlist
+### [x] Step: Landing Page with Email Waitlist
 - Design and implement modern landing page with animations
 - Add hero section with compelling copy and CTAs
 - Create features section highlighting key benefits
