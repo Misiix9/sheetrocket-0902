@@ -65,13 +65,26 @@ Save to `{@artifacts_path}/plan.md`.
 - Set up .gitignore with node_modules, .env, dist, etc.
 - **Verification**: `pnpm install`, `pnpm lint`, `pnpm build` all succeed
 
-### [ ] Step: Database Setup
-- Set up Vercel Postgres or Supabase PostgreSQL instance
+### [x] Step: Database Setup
+- Set up Supabase PostgreSQL instance
 - Install and configure Prisma ORM
-- Create initial Prisma schema (User, Account, Session, VerificationToken models)
+- Create initial Prisma schema (Waitlist model for email collection)
 - Create and run initial database migration
 - Set up Prisma client singleton
 - **Verification**: `pnpm prisma migrate dev` succeeds, database is accessible
+
+### [ ] Step: Landing Page with Email Waitlist
+- Design and implement modern landing page with animations
+- Add hero section with compelling copy and CTAs
+- Create features section highlighting key benefits
+- Add "How it works" section with visual flow
+- Include pricing preview section
+- Add glass morphism effects and smooth animations
+- Build email waitlist modal with form validation
+- Create API endpoint to save emails to database
+- Add success/error states for email submission
+- Ensure fully responsive design (mobile-first)
+- **Verification**: Landing page looks professional, animations work smoothly, email submission saves to database
 
 ### [ ] Step: Authentication System
 - Install NextAuth.js v5 (Auth.js)
