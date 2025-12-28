@@ -86,7 +86,8 @@ Save to `{@artifacts_path}/plan.md`.
 - Ensure fully responsive design (mobile-first)
 - **Verification**: Landing page looks professional, animations work smoothly, email submission saves to database
 
-### [ ] Step: Authentication System
+### [x] Step: Authentication System
+<!-- chat-id: d21147c2-bf95-4446-9b42-5c569e0f4ec7 -->
 - Install NextAuth.js v5 (Auth.js)
 - Configure NextAuth with email/password provider
 - Create authentication API route: `/api/auth/[...nextauth]/route.ts`
