@@ -55,7 +55,8 @@ Save to `{@artifacts_path}/plan.md`.
 
 ### Phase 1: Foundation & Project Setup
 
-### [ ] Step: Initialize Next.js Project
+### [x] Step: Initialize Next.js Project
+<!-- chat-id: 0df72bab-1f7b-48f1-9163-633957bff843 -->
 - Create Next.js 14+ project with TypeScript and App Router
 - Configure Tailwind CSS and shadcn/ui
 - Set up pnpm as package manager
