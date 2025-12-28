@@ -101,6 +101,7 @@ Save to `{@artifacts_path}/plan.md`.
 - **Verification**: User can sign up, receive verification email, log in, and access protected routes
 
 ### [ ] Step: Email Service Integration
+<!-- chat-id: b6ecb1ba-8fcd-41a1-8675-92c3c57368d4 -->
 - Set up Resend or SendGrid account
 - Configure email templates for verification and password reset
 - Implement email sending service in `lib/email.ts`
