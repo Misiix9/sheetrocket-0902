@@ -7,7 +7,7 @@
 
 ## Workflow Steps
 
-### [ ] Step: Requirements
+### [x] Step: Requirements
 <!-- chat-id: 9c860a29-ff92-4d62-9331-80eb2241fe26 -->
 
 Create a Product Requirements Document (PRD) based on the feature description.
@@ -20,7 +20,8 @@ Create a Product Requirements Document (PRD) based on the feature description.
 
 Save the PRD to `{@artifacts_path}/requirements.md`.
 
-### [ ] Step: Technical Specification
+### [x] Step: Technical Specification
+<!-- chat-id: d3b8b63a-8e99-4cbf-978b-a6eaea4a3b1d -->
 
 Create a technical specification based on the PRD in `{@artifacts_path}/requirements.md`.
 
