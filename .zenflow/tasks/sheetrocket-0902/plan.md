@@ -130,7 +130,7 @@ Save to `{@artifacts_path}/plan.md`.
 
 ### Phase 2: Google Sheets Integration
 
-### [ ] Step: Google Cloud Setup
+### [x] Step: Google Cloud Setup
 <!-- chat-id: 7cf5c17b-2000-4c36-83df-9a6bdb4890c7 -->
 - Create Google Cloud project
 - Enable Google Sheets API
@@ -139,7 +139,7 @@ Save to `{@artifacts_path}/plan.md`.
 - Add test users if in development mode
 - **Verification**: Google OAuth credentials are configured and accessible
 
-### [ ] Step: Google Sheets Service - OAuth Flow
+### [x] Step: Google Sheets Service - OAuth Flow
 - Install Google APIs client library
 - Create `lib/google-sheets.ts` service class
 - Implement OAuth authentication flow
@@ -148,7 +148,7 @@ Save to `{@artifacts_path}/plan.md`.
 - Add Account model to Prisma schema for OAuth tokens
 - **Verification**: User can authenticate with Google and tokens are stored securely
 
-### [ ] Step: Google Sheets Service - Data Fetching
+### [x] Step: Google Sheets Service - Data Fetching
 - Implement sheet listing functionality (get user's sheets)
 - Implement sheet data fetching by ID and range
 - Create sheet data parser (headers + rows → JSON)
@@ -156,7 +156,7 @@ Save to `{@artifacts_path}/plan.md`.
 - Add error handling for API failures
 - **Verification**: Can fetch and parse data from a test Google Sheet
 
-### [ ] Step: Public Sheet Connection
+### [x] Step: Public Sheet Connection
 - Implement public sheet URL parser (extract sheet ID)
 - Implement public sheet validation (check if accessible)
 - Create API endpoint: `/api/sheets/validate/route.ts`
@@ -165,6 +165,7 @@ Save to `{@artifacts_path}/plan.md`.
 - **Verification**: Can connect to public sheets via URL without OAuth
 
 ### [ ] Step: Project Model & CRUD
+<!-- chat-id: 906eb50e-1a8a-4128-8b31-ee30c883d975 -->
 - Add Project model to Prisma schema with all fields
 - Create migration for Project model
 - Implement project service in `lib/services/project.service.ts`
