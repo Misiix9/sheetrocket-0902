@@ -1,4 +1,4 @@
-import { auth, signOut } from '@/lib/auth';
+import { auth } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 
 export default async function DashboardPage() {
@@ -9,30 +9,15 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen p-8">
+    <div className="p-8">
       <div className="mx-auto max-w-7xl">
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="mb-2 text-3xl font-bold text-gray-900">
-              Welcome to SheetRocket!
-            </h1>
-            <p className="text-gray-600">
-              Hello, {session.user.name || session.user.email}
-            </p>
-          </div>
-          <form
-            action={async () => {
-              'use server';
-              await signOut({ redirectTo: '/login' });
-            }}
-          >
-            <button
-              type="submit"
-              className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
-            >
-              Sign Out
-            </button>
-          </form>
+        <div className="mb-8">
+          <h1 className="mb-2 text-3xl font-bold text-gray-900">
+            Welcome to SheetRocket!
+          </h1>
+          <p className="text-gray-600">
+            Hello, {session.user.name || session.user.email}
+          </p>
         </div>
 
         <div className="glass-card rounded-2xl p-8">

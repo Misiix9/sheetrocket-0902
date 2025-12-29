@@ -108,7 +108,8 @@ Save to `{@artifacts_path}/plan.md`.
 - Test email delivery in development
 - **Verification**: Verification and password reset emails are sent successfully
 
-### [ ] Step: Basic Dashboard Layout
+### [x] Step: Basic Dashboard Layout
+<!-- chat-id: 876d4acb-4b8e-4e69-a8bc-36266ec07082 -->
 - Create dashboard route group: `app/(dashboard)/`
 - Build dashboard layout with navigation
 - Create protected dashboard home page
