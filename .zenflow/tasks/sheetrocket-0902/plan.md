@@ -117,7 +117,8 @@ Save to `{@artifacts_path}/plan.md`.
 - Implement logout functionality
 - **Verification**: Authenticated users can access dashboard and navigate between pages
 
-### [ ] Step: Deployment Pipeline
+### [x] Step: Deployment Pipeline
+<!-- chat-id: 20982ec4-f8b4-4dae-9700-6cbfa309eaf6 -->
 - Create Vercel project and link to repository
 - Configure environment variables in Vercel
 - Set up preview deployments for branches
