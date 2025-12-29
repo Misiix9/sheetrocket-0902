@@ -164,7 +164,7 @@ Save to `{@artifacts_path}/plan.md`.
 - Test with various sheet URL formats
 - **Verification**: Can connect to public sheets via URL without OAuth
 
-### [ ] Step: Project Model & CRUD
+### [x] Step: Project Model & CRUD
 <!-- chat-id: 906eb50e-1a8a-4128-8b31-ee30c883d975 -->
 - Add Project model to Prisma schema with all fields
 - Create migration for Project model
