@@ -131,6 +131,7 @@ Save to `{@artifacts_path}/plan.md`.
 ### Phase 2: Google Sheets Integration
 
 ### [ ] Step: Google Cloud Setup
+<!-- chat-id: 7cf5c17b-2000-4c36-83df-9a6bdb4890c7 -->
 - Create Google Cloud project
 - Enable Google Sheets API
 - Configure OAuth 2.0 credentials (client ID and secret)
