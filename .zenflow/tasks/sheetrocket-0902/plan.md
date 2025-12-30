@@ -185,7 +185,8 @@ Save to `{@artifacts_path}/plan.md`.
 
 ### Phase 3: Public API Generation
 
-### [ ] Step: Public API Endpoint
+### [x] Step: Public API Endpoint
+<!-- chat-id: dcd78299-4b00-4e05-8a06-e2da827e6b48 -->
 - Create public API route: `/app/api/public/[username]/[slug]/route.ts`
 - Implement username/slug to project lookup
 - Implement project status check (active/paused)

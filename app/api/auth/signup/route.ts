@@ -13,6 +13,7 @@ const signupSchema = z.object({
     .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
     .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
     .regex(/[0-9]/, 'Password must contain at least one number'),
+  username: z.string().min(3, 'Username must be at least 3 characters').regex(/^[a-z0-9_-]+$/, 'Username can only contain lowercase letters, numbers, hyphens, and underscores').optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -31,11 +32,35 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    let username = validatedData.username;
+    if (!username) {
+      const baseUsername = validatedData.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      username = baseUsername;
+      let counter = 1;
+      
+      while (await prisma.user.findUnique({ where: { username } })) {
+        username = `${baseUsername}${counter}`;
+        counter++;
+      }
+    } else {
+      const existingUsername = await prisma.user.findUnique({
+        where: { username },
+      });
+
+      if (existingUsername) {
+        return NextResponse.json(
+          { error: 'Username already taken' },
+          { status: 400 }
+        );
+      }
+    }
+
     const hashedPassword = await hashPassword(validatedData.password);
 
     const user = await prisma.user.create({
       data: {
         name: validatedData.name,
+        username,
         email: validatedData.email,
         password: hashedPassword,
         tier: 'free',
