@@ -1,7 +1,9 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { TEMPLATES } from '@/lib/config/templates';
 import { TemplateConfig, TemplateCustomization } from '@/types/template';
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import Handlebars from 'handlebars';
 
 const TEMPLATES_DIR = path.join(process.cwd(), 'lib', 'templates');
 
@@ -95,6 +97,72 @@ export async function renderTemplate(
   }
 
   return html;
+}
+
+export async function renderTemplateWithData(
+  templateId: string,
+  data: Array<Record<string, string | number | boolean | null>>,
+  customization: TemplateCustomization,
+  advancedCode?: string
+): Promise<string> {
+  const html = await getTemplateHtml(templateId);
+
+  const template = Handlebars.compile(html);
+  const rendered = template({ data, customization });
+
+  let finalHtml = injectCustomization(rendered, customization);
+
+  if (advancedCode) {
+    const headEndIndex = finalHtml.indexOf('</head>');
+    if (headEndIndex !== -1) {
+      finalHtml = finalHtml.slice(0, headEndIndex) + `<style>${advancedCode}</style>` + finalHtml.slice(headEndIndex);
+    }
+  }
+
+  return finalHtml;
+}
+
+export function registerHandlebarsHelpers(): void {
+  Handlebars.registerHelper('groupBy', function (arr: any[], key: string) {
+    const grouped: Record<string, any[]> = {};
+    arr.forEach((item: any) => {
+      const groupKey = item[key] || 'Uncategorized';
+      if (!grouped[groupKey]) {
+        grouped[groupKey] = [];
+      }
+      grouped[groupKey].push(item);
+    });
+    return Object.entries(grouped).map(([groupName, items]) => ({
+      name: groupName,
+      items,
+    }));
+  });
+
+  Handlebars.registerHelper('formatPrice', function (price: number | string) {
+    const num = typeof price === 'string' ? parseFloat(price) : price;
+    return new Handlebars.SafeString(`$${num.toFixed(2)}`);
+  });
+
+  Handlebars.registerHelper('formatDate', function (date: string | Date) {
+    if (!date) return '';
+    const d = new Date(date);
+    return new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: 'short',
+    }).format(d);
+  });
+
+  Handlebars.registerHelper('eq', function (a: any, b: any) {
+    return a === b;
+  });
+
+  Handlebars.registerHelper('if', function (this: any, condition: any, options: any) {
+    if (condition) {
+      return options.fn(this);
+    } else {
+      return options.inverse(this);
+    }
+  });
 }
 
 export function validateTemplateData(
