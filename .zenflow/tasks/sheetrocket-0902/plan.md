@@ -173,7 +173,7 @@ Save to `{@artifacts_path}/plan.md`.
 - Create API route: `/api/projects/[id]/route.ts` (GET, PATCH, DELETE)
 - **Verification**: Projects can be created, read, updated, and deleted via API
 
-### [ ] Step: New Project Wizard UI
+### [x] Step: New Project Wizard UI
 - Create new project page: `app/(dashboard)/dashboard/new/page.tsx`
 - Build multi-step wizard (connection method → sheet selection → template)
 - Implement OAuth connection flow UI
