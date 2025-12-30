@@ -299,9 +299,10 @@ Save to `{@artifacts_path}/plan.md`.
 - Store deployed site files
 - **Verification**: Static files are uploaded and retrievable from blob storage
 
-### [ ] Step: User Site Serving
-- Create site serving route: `app/sites/[username]/[slug]/page.tsx`
-- Implement subdomain/path routing
+### [x] Step: User Site Serving
+<!-- chat-id: a4a1fd64-f01e-4b49-9bce-9362e7406e2e -->
+- Create site serving route: `app/sites/[username]/[slug]/route.ts` (using route handler for raw HTML)
+- Implement subdomain/path routing in `middleware.ts`
 - Fetch deployed site from blob storage
 - Serve HTML with proper headers
 - Handle 404 for non-existent projects
