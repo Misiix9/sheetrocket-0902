@@ -2,16 +2,17 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { TemplateCustomization } from '@/types/template';
+import { TemplateCustomization, AdvancedCode } from '@/types/template';
 import { CustomizationPanel } from '@/components/customization/CustomizationPanel';
 import { TemplateSelector } from '@/components/customization/TemplateSelector';
+import { CodeEditor } from '@/components/editor/CodeEditor';
 
 interface Project {
   id: string;
   name: string;
   templateId: string;
   customization: TemplateCustomization;
-  advancedCode?: string;
+  advancedCode?: string; // Stored as JSON string in DB
 }
 
 interface EditorClientProps {
@@ -24,6 +25,17 @@ export default function EditorClient({ project }: EditorClientProps) {
   const [customization, setCustomization] = useState<TemplateCustomization>(
     project.customization as TemplateCustomization
   );
+  const [advancedCode, setAdvancedCode] = useState<AdvancedCode>(() => {
+    if (project.advancedCode) {
+      try {
+        return JSON.parse(project.advancedCode);
+      } catch (_e) {
+        console.error('Failed to parse advanced code:', _e);
+      }
+    }
+    return { html: '', css: '', js: '' };
+  });
+  const [editMode, setEditMode] = useState<'visual' | 'code'>('visual');
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [isSaving, setIsSaving] = useState(false);
@@ -42,6 +54,7 @@ export default function EditorClient({ project }: EditorClientProps) {
         body: JSON.stringify({
           templateId,
           customization,
+          advancedCode: editMode === 'code' ? advancedCode : undefined,
         }),
       });
 
@@ -59,7 +72,7 @@ export default function EditorClient({ project }: EditorClientProps) {
     } finally {
       setIsPreviewLoading(false);
     }
-  }, [project.id, templateId, customization]);
+  }, [project.id, templateId, customization, advancedCode, editMode]);
 
   // Debounced preview update
   useEffect(() => {
@@ -80,6 +93,7 @@ export default function EditorClient({ project }: EditorClientProps) {
         body: JSON.stringify({
           templateId,
           customization,
+          advancedCode: editMode === 'code' ? JSON.stringify(advancedCode) : null,
         }),
       });
 
@@ -93,6 +107,31 @@ export default function EditorClient({ project }: EditorClientProps) {
       alert('An error occurred while saving');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleResetCode = () => {
+    if (confirm('Are you sure you want to reset the code? This will revert to the default template.')) {
+      setAdvancedCode({ html: '', css: '', js: '' });
+      setEditMode('visual');
+    }
+  };
+
+  const handleLoadDefault = async () => {
+    if (confirm('This will replace your current code with the default template code. Continue?')) {
+      try {
+        const response = await fetch(`/api/templates/${templateId}`);
+        if (response.ok) {
+          const data = await response.json();
+          setAdvancedCode((prev) => ({
+            ...prev,
+            html: data.html,
+          }));
+        }
+      } catch (error) {
+        console.error('Failed to load default template:', error);
+        alert('Failed to load default template');
+      }
     }
   };
 
@@ -110,6 +149,29 @@ export default function EditorClient({ project }: EditorClientProps) {
             </svg>
           </button>
           <h1 className="text-lg font-semibold text-gray-900">{project.name}</h1>
+          
+          <div className="ml-4 flex rounded-lg border border-gray-200 bg-gray-50 p-1">
+            <button
+              onClick={() => setEditMode('visual')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                editMode === 'visual'
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Visual
+            </button>
+            <button
+              onClick={() => setEditMode('code')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                editMode === 'code'
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              Code
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center space-x-4">
@@ -148,27 +210,45 @@ export default function EditorClient({ project }: EditorClientProps) {
 
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar Controls */}
-        <aside className="w-80 overflow-y-auto border-r border-gray-200 bg-gray-50 p-6">
-          <div className="space-y-8">
-            <section>
-              <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-400">Template</h2>
-              <div className="space-y-4">
-                <TemplateSelector
-                  selectedTemplateId={templateId}
-                  onSelect={(id) => setTemplateId(id)}
-                />
+        <aside className={`${editMode === 'code' ? 'w-[600px]' : 'w-80'} flex flex-col overflow-hidden border-r border-gray-200 bg-gray-50`}>
+          <div className="flex-1 overflow-y-auto p-6">
+            {editMode === 'visual' ? (
+              <div className="space-y-8">
+                <section>
+                  <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-400">Template</h2>
+                  <div className="space-y-4">
+                    <TemplateSelector
+                      selectedTemplateId={templateId}
+                      onSelect={(id) => setTemplateId(id)}
+                    />
+                  </div>
+                </section>
+
+                <div className="h-px bg-gray-200" />
+
+                <section>
+                  <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-400">Customization</h2>
+                  <CustomizationPanel
+                    customization={customization}
+                    onChange={setCustomization}
+                  />
+                </section>
               </div>
-            </section>
-
-            <div className="h-px bg-gray-200" />
-
-            <section>
-              <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-400">Customization</h2>
-              <CustomizationPanel
-                customization={customization}
-                onChange={setCustomization}
-              />
-            </section>
+            ) : (
+              <div className="flex h-full flex-col space-y-4">
+                <section className="flex-1 overflow-hidden">
+                  <h2 className="mb-4 text-sm font-bold uppercase tracking-wider text-gray-400">Advanced Code Editor</h2>
+                  <div className="h-[calc(100%-2rem)]">
+                    <CodeEditor
+                      code={advancedCode}
+                      onChange={setAdvancedCode}
+                      onReset={handleResetCode}
+                      onLoadDefault={handleLoadDefault}
+                    />
+                  </div>
+                </section>
+              </div>
+            )}
           </div>
         </aside>
 

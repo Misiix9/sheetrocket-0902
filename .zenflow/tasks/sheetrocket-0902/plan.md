@@ -266,7 +266,8 @@ Save to `{@artifacts_path}/plan.md`.
 - Implement save customization functionality
 - **Verification**: User can customize template and see changes in real-time
 
-### [ ] Step: Advanced Code Editor (Optional for MVP)
+### [x] Step: Advanced Code Editor (Optional for MVP)
+<!-- chat-id: fc87b971-a004-4e9d-8dc3-c6b73e342081 -->
 - Install Monaco Editor
 - Create code editor component
 - Implement HTML/CSS/JS tabs

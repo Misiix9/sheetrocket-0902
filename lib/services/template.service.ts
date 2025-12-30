@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { TEMPLATES } from '@/lib/config/templates';
-import { TemplateConfig, TemplateCustomization } from '@/types/template';
+import { TemplateConfig, TemplateCustomization, AdvancedCode } from '@/types/template';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import Handlebars from 'handlebars';
@@ -82,17 +82,49 @@ export async function renderTemplate(
   templateId: string,
   customization: TemplateCustomization,
   apiUrl: string,
-  advancedCode?: string
+  advancedCode?: string | AdvancedCode
 ): Promise<string> {
-  let html = await getTemplateHtml(templateId);
+  let html = '';
+  let customCss = '';
+  let customJs = '';
+
+  if (advancedCode) {
+    if (typeof advancedCode === 'string') {
+      try {
+        const parsed = JSON.parse(advancedCode) as AdvancedCode;
+        html = parsed.html || (await getTemplateHtml(templateId));
+        customCss = parsed.css || '';
+        customJs = parsed.js || '';
+      } catch (_e) {
+        // Fallback to treating it as CSS for backward compatibility
+        html = await getTemplateHtml(templateId);
+        customCss = advancedCode;
+      }
+    } else {
+      html = advancedCode.html || (await getTemplateHtml(templateId));
+      customCss = advancedCode.css || '';
+      customJs = advancedCode.js || '';
+    }
+  } else {
+    html = await getTemplateHtml(templateId);
+  }
 
   html = injectCustomization(html, customization);
   html = injectApiUrl(html, apiUrl);
 
-  if (advancedCode) {
+  if (customCss) {
     const headEndIndex = html.indexOf('</head>');
     if (headEndIndex !== -1) {
-      html = html.slice(0, headEndIndex) + `<style>${advancedCode}</style>` + html.slice(headEndIndex);
+      html = html.slice(0, headEndIndex) + `<style>${customCss}</style>` + html.slice(headEndIndex);
+    }
+  }
+
+  if (customJs) {
+    const bodyEndIndex = html.indexOf('</body>');
+    if (bodyEndIndex !== -1) {
+      html = html.slice(0, bodyEndIndex) + `<script>${customJs}</script>` + html.slice(bodyEndIndex);
+    } else {
+      html = html + `<script>${customJs}</script>`;
     }
   }
 
@@ -103,19 +135,51 @@ export async function renderTemplateWithData(
   templateId: string,
   data: Array<Record<string, string | number | boolean | null>>,
   customization: TemplateCustomization,
-  advancedCode?: string
+  advancedCode?: string | AdvancedCode
 ): Promise<string> {
-  const html = await getTemplateHtml(templateId);
+  let html = '';
+  let customCss = '';
+  let customJs = '';
+
+  if (advancedCode) {
+    if (typeof advancedCode === 'string') {
+      try {
+        const parsed = JSON.parse(advancedCode) as AdvancedCode;
+        html = parsed.html || (await getTemplateHtml(templateId));
+        customCss = parsed.css || '';
+        customJs = parsed.js || '';
+      } catch (_e) {
+        // Fallback to treating it as CSS
+        html = await getTemplateHtml(templateId);
+        customCss = advancedCode;
+      }
+    } else {
+      html = advancedCode.html || (await getTemplateHtml(templateId));
+      customCss = advancedCode.css || '';
+      customJs = advancedCode.js || '';
+    }
+  } else {
+    html = await getTemplateHtml(templateId);
+  }
 
   const template = Handlebars.compile(html);
   const rendered = template({ data, customization });
 
   let finalHtml = injectCustomization(rendered, customization);
 
-  if (advancedCode) {
+  if (customCss) {
     const headEndIndex = finalHtml.indexOf('</head>');
     if (headEndIndex !== -1) {
-      finalHtml = finalHtml.slice(0, headEndIndex) + `<style>${advancedCode}</style>` + finalHtml.slice(headEndIndex);
+      finalHtml = finalHtml.slice(0, headEndIndex) + `<style>${customCss}</style>` + finalHtml.slice(headEndIndex);
+    }
+  }
+
+  if (customJs) {
+    const bodyEndIndex = finalHtml.indexOf('</body>');
+    if (bodyEndIndex !== -1) {
+      finalHtml = finalHtml.slice(0, bodyEndIndex) + `<script>${customJs}</script>` + finalHtml.slice(bodyEndIndex);
+    } else {
+      finalHtml = finalHtml + `<script>${customJs}</script>`;
     }
   }
 

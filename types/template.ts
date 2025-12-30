@@ -39,8 +39,14 @@ export interface TemplateCustomization {
   };
 }
 
+export interface AdvancedCode {
+  html: string;
+  css: string;
+  js: string;
+}
+
 export interface TemplateInstance {
   id: TemplateId;
   customization: TemplateCustomization;
-  advancedCode?: string;
+  advancedCode?: AdvancedCode;
 }
