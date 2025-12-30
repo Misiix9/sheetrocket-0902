@@ -1,43 +1,38 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { hashPassword, generateToken, generateTokenExpiry } from '@/lib/auth-utils';
 import { sendVerificationEmail } from '@/lib/email';
-
-const signupSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email address'),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters')
-    .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-    .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-    .regex(/[0-9]/, 'Password must contain at least one number'),
-  username: z.string().min(3, 'Username must be at least 3 characters').regex(/^[a-z0-9_-]+$/, 'Username can only contain lowercase letters, numbers, hyphens, and underscores').optional(),
-});
+import { signupSchema, ValidationError, validateInput } from '@/lib/validation';
+import { AppError, createErrorResponse, createSuccessResponse } from '@/lib/errors';
+import { handleApiError, createApiResponse } from '@/lib/api-handler';
+import { logError } from '@/lib/logging';
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const validatedData = signupSchema.parse(body);
+    const validatedData = validateInput(signupSchema, body);
 
     const existingUser = await prisma.user.findUnique({
       where: { email: validatedData.email },
     });
 
     if (existingUser) {
-      return NextResponse.json(
-        { error: 'User with this email already exists' },
-        { status: 400 }
+      throw new AppError(
+        'DUPLICATE_EMAIL',
+        'A user with this email address already exists',
+        409
       );
     }
 
     let username = validatedData.username;
     if (!username) {
-      const baseUsername = validatedData.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_-]/g, '');
+      const baseUsername = validatedData.email
+        .split('@')[0]
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]/g, '');
       username = baseUsername;
       let counter = 1;
-      
+
       while (await prisma.user.findUnique({ where: { username } })) {
         username = `${baseUsername}${counter}`;
         counter++;
@@ -48,9 +43,10 @@ export async function POST(request: NextRequest) {
       });
 
       if (existingUsername) {
-        return NextResponse.json(
-          { error: 'Username already taken' },
-          { status: 400 }
+        throw new AppError(
+          'CONFLICT',
+          'Username is already taken. Please choose a different username.',
+          409
         );
       }
     }
@@ -80,24 +76,21 @@ export async function POST(request: NextRequest) {
     await sendVerificationEmail(validatedData.email, token);
 
     return NextResponse.json(
-      {
+      createSuccessResponse({
         message: 'User created successfully. Please check your email to verify your account.',
         userId: user.id,
-      },
+      }),
       { status: 201 }
     );
   } catch (error) {
-    if (error instanceof z.ZodError) {
-      return NextResponse.json(
-        { error: 'Validation failed', details: error.issues },
-        { status: 400 }
+    if (error instanceof ValidationError) {
+      return createApiResponse(
+        createErrorResponse('VALIDATION_ERROR', error.message, error.errors),
+        400
       );
     }
 
-    console.error('Signup error:', error);
-    return NextResponse.json(
-      { error: 'An error occurred during signup' },
-      { status: 500 }
-    );
+    logError(error);
+    return handleApiError(error);
   }
 }

@@ -1,27 +1,26 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextResponse } from 'next/server';
+import { auth } from '@/lib/auth';
 import { googleSheetsService } from '@/lib/google-sheets';
+import { AppError } from '@/lib/errors';
+import { handleApiError } from '@/lib/api-handler';
+import { logError } from '@/lib/logging';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await auth();
 
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      throw new AppError('UNAUTHORIZED', 'You must be logged in', 401);
     }
 
     const authUrl = googleSheetsService.getAuthUrl(session.user.id);
 
-    return NextResponse.json({ url: authUrl });
+    return NextResponse.json({
+      success: true,
+      data: { url: authUrl },
+    });
   } catch (error) {
-    console.error('Google auth error:', error);
-    return NextResponse.json(
-      { error: 'Failed to generate auth URL' },
-      { status: 500 }
-    );
+    logError(error);
+    return handleApiError(error);
   }
 }

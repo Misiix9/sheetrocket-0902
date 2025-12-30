@@ -1,35 +1,36 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { getServerSession } from 'next-auth';
-import { authOptions } from '@/lib/auth';
+import { NextResponse } from 'next/server';
+import { auth } from '@/lib/auth';
 import { googleSheetsService } from '@/lib/google-sheets';
+import { AppError, createSuccessResponse } from '@/lib/errors';
+import { handleApiError, createApiResponse } from '@/lib/api-handler';
+import { logError } from '@/lib/logging';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await auth();
 
     if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      );
+      throw new AppError('UNAUTHORIZED', 'You must be logged in', 401);
     }
 
     const sheets = await googleSheetsService.listUserSheets(session.user.id);
 
-    return NextResponse.json({ sheets });
-  } catch (error: any) {
-    console.error('List sheets error:', error);
-    
-    if (error.message === 'Google account not connected') {
-      return NextResponse.json(
-        { error: 'Google account not connected', needsAuth: true },
-        { status: 401 }
+    return createApiResponse(createSuccessResponse({ sheets }));
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'GOOGLE_AUTH_ERROR') {
+      return createApiResponse(
+        {
+          success: false,
+          error: {
+            code: 'GOOGLE_AUTH_ERROR',
+            message: 'Google account not connected',
+          },
+        },
+        401
       );
     }
 
-    return NextResponse.json(
-      { error: 'Failed to fetch sheets' },
-      { status: 500 }
-    );
+    logError(error);
+    return handleApiError(error);
   }
 }

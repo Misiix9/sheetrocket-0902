@@ -214,6 +214,7 @@ Save to `{@artifacts_path}/plan.md`.
 - **Verification**: API calls are tracked and displayed accurately in dashboard
 
 ### [ ] Step: Error Handling & Validation
+<!-- chat-id: c38028ff-308a-4a81-a9eb-b252458f1cc3 -->
 - Implement consistent error response format
 - Add input validation with Zod
 - Handle Google Sheets API errors gracefully

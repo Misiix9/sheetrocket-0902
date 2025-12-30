@@ -4,36 +4,29 @@ import { googleSheetsService } from '@/lib/google-sheets';
 import { projectService } from '@/lib/services/project.service';
 import { rateLimiter } from '@/lib/rate-limit';
 import { ProjectStatus, SheetConnectionType } from '@prisma/client';
+import { AppError } from '@/lib/errors';
+import { handleApiError } from '@/lib/api-handler';
+import { logError } from '@/lib/logging';
 
 export async function GET(
   _request: NextRequest,
-  { params }: { params: { username: string; slug: string } }
+  { params }: { params: Promise<{ username: string; slug: string }> }
 ) {
+  const { username, slug } = await params;
+  const corsHeaders = {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  };
+
   try {
-    const { username, slug } = params;
 
     const user = await prisma.user.findUnique({
       where: { username },
     });
 
     if (!user) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: 'USER_NOT_FOUND',
-            message: 'User not found',
-          },
-        },
-        { 
-          status: 404,
-          headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type',
-          },
-        }
-      );
+      throw new AppError('USER_NOT_FOUND', 'User not found', 404);
     }
 
     const project = await prisma.project.findUnique({
@@ -49,48 +42,23 @@ export async function GET(
     });
 
     if (!project) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: 'PROJECT_NOT_FOUND',
-            message: 'Project not found',
-          },
-        },
-        { 
-          status: 404,
-          headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type',
-          },
-        }
-      );
+      throw new AppError('PROJECT_NOT_FOUND', 'Project not found', 404);
     }
 
     if (project.status !== ProjectStatus.ACTIVE) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: 'PROJECT_INACTIVE',
-            message: 'This project is not currently active',
-          },
-        },
-        { 
-          status: 403,
-          headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type',
-          },
-        }
+      throw new AppError(
+        'PROJECT_INACTIVE',
+        'This project is not currently active',
+        403
       );
     }
 
     const rateLimitCheck = await rateLimiter.checkApiCallLimit(project);
 
     if (!rateLimitCheck.allowed) {
+      const retryAfter = Math.ceil(
+        (rateLimitCheck.resetAt.getTime() - Date.now()) / 1000
+      );
       return NextResponse.json(
         {
           success: false,
@@ -105,59 +73,36 @@ export async function GET(
         {
           status: 429,
           headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type',
+            ...corsHeaders,
             'X-RateLimit-Limit': rateLimitCheck.limit.toString(),
             'X-RateLimit-Remaining': rateLimitCheck.remaining.toString(),
             'X-RateLimit-Reset': rateLimitCheck.resetAt.toISOString(),
-            'Retry-After': Math.ceil((rateLimitCheck.resetAt.getTime() - Date.now()) / 1000).toString(),
+            'Retry-After': retryAfter.toString(),
           },
         }
       );
     }
 
     let sheetData;
-    try {
-      if (project.sheetConnectionType === SheetConnectionType.PUBLIC) {
-        sheetData = await googleSheetsService.getPublicSheetData(
-          project.sheetId,
-          project.sheetRange || 'A1:ZZ'
-        );
-      } else {
-        sheetData = await googleSheetsService.getSheetData(
-          user.id,
-          project.sheetId,
-          project.sheetRange || 'A1:ZZ'
-        );
-      }
-    } catch (error: unknown) {
-      console.error('Error fetching sheet data:', error);
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: 'SHEET_FETCH_ERROR',
-            message: 'Failed to fetch sheet data',
-            details: error instanceof Error ? error.message : 'Unknown error',
-          },
-        },
-        { 
-          status: 500,
-          headers: {
-            'Access-Control-Allow-Origin': '*',
-            'Access-Control-Allow-Methods': 'GET, OPTIONS',
-            'Access-Control-Allow-Headers': 'Content-Type',
-          },
-        }
+    if (project.sheetConnectionType === SheetConnectionType.PUBLIC) {
+      sheetData = await googleSheetsService.getPublicSheetData(
+        project.sheetId,
+        project.sheetRange || 'A1:ZZ'
+      );
+    } else {
+      sheetData = await googleSheetsService.getSheetData(
+        user.id,
+        project.sheetId,
+        project.sheetRange || 'A1:ZZ'
       );
     }
 
     await projectService.incrementApiCalls(project.id);
 
-    const remainingAfterIncrement = rateLimitCheck.limit === -1 
-      ? -1 
-      : Math.max(0, rateLimitCheck.remaining - 1);
+    const remainingAfterIncrement =
+      rateLimitCheck.limit === -1
+        ? -1
+        : Math.max(0, rateLimitCheck.remaining - 1);
 
     return NextResponse.json(
       {
@@ -172,9 +117,7 @@ export async function GET(
       {
         status: 200,
         headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type',
+          ...corsHeaders,
           'Cache-Control': 'public, s-maxage=0, stale-while-revalidate=60',
           'X-RateLimit-Limit': rateLimitCheck.limit.toString(),
           'X-RateLimit-Remaining': remainingAfterIncrement.toString(),
@@ -182,25 +125,9 @@ export async function GET(
         },
       }
     );
-  } catch (error: unknown) {
-    console.error('Public API error:', error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: 'INTERNAL_ERROR',
-          message: 'An unexpected error occurred',
-        },
-      },
-      { 
-        status: 500,
-        headers: {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type',
-        },
-      }
-    );
+  } catch (error) {
+    logError(error);
+    return handleApiError(error, true);
   }
 }
 
