@@ -309,6 +309,7 @@ Save to `{@artifacts_path}/plan.md`.
 - **Verification**: User sites are accessible at `{username}.sheetrocket.site/{slug}`
 
 ### [ ] Step: Deployment API & UI
+<!-- chat-id: 331604f3-dec3-47b0-b628-e94e7ea2ccb2 -->
 - Create deploy API endpoint: `/api/deploy/route.ts`
 - Implement deployment trigger from editor
 - Add deployment status tracking

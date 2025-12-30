@@ -67,46 +67,103 @@ export class DeployService {
    * Deploys the project to blob storage
    */
   async deploySite(projectId: string, userId: string) {
-    const bundle = await this.getCompleteBundle(projectId, userId);
-    const indexFile = bundle.find((f) => f.path === 'index.html');
+    // Create a pending deployment record
+    const deployment = await prisma.deployment.create({
+      data: {
+        projectId,
+        status: 'PENDING',
+      },
+    });
 
-    if (!indexFile) {
-      throw new Error('Index file not found in bundle');
+    try {
+      const bundle = await this.getCompleteBundle(projectId, userId);
+      const indexFile = bundle.find((f) => f.path === 'index.html');
+
+      if (!indexFile) {
+        throw new Error('Index file not found in bundle');
+      }
+
+      // Get the project to get the slug and username for the path
+      const project = await prisma.project.findUnique({
+        where: { id: projectId },
+        include: { user: true },
+      });
+
+      if (!project) {
+        throw new Error('Project not found');
+      }
+
+      // Define the path in blob storage
+      const storagePath = `sites/${project.user.username}/${project.slug}/index.html`;
+
+      // Upload to blob storage
+      const blob = await storageService.uploadFile(
+        storagePath,
+        indexFile.content,
+        indexFile.type
+      );
+
+      // Update the deployment record
+      await prisma.deployment.update({
+        where: { id: deployment.id },
+        data: {
+          status: 'SUCCESS',
+          url: blob.url,
+        },
+      });
+
+      // Update the project in the database
+      const updatedProject = await prisma.project.update({
+        where: { id: projectId },
+        data: {
+          deployedUrl: blob.url,
+          lastDeployedAt: new Date(),
+        },
+      });
+
+      return {
+        project: updatedProject,
+        url: blob.url,
+        deploymentId: deployment.id,
+      };
+    } catch (error: any) {
+      // Update the deployment record with error
+      await prisma.deployment.update({
+        where: { id: deployment.id },
+        data: {
+          status: 'FAILED',
+          error: error.message || 'Unknown error occurred during deployment',
+        },
+      });
+      throw error;
     }
+  }
 
-    // Get the project to get the slug and username for the path
-    const project = await prisma.project.findUnique({
-      where: { id: projectId },
-      include: { user: true },
+  /**
+   * Gets the deployment history for a project
+   */
+  async getDeploymentHistory(projectId: string, userId: string) {
+    // Verify project ownership
+    const project = await prisma.project.findFirst({
+      where: {
+        id: projectId,
+        userId,
+      },
     });
 
     if (!project) {
       throw new Error('Project not found');
     }
 
-    // Define the path in blob storage
-    const storagePath = `sites/${project.user.username}/${project.slug}/index.html`;
-
-    // Upload to blob storage
-    const blob = await storageService.uploadFile(
-      storagePath,
-      indexFile.content,
-      indexFile.type
-    );
-
-    // Update the project in the database
-    const updatedProject = await prisma.project.update({
-      where: { id: projectId },
-      data: {
-        deployedUrl: blob.url,
-        lastDeployedAt: new Date(),
+    return prisma.deployment.findMany({
+      where: {
+        projectId,
       },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: 10,
     });
-
-    return {
-      project: updatedProject,
-      url: blob.url,
-    };
   }
 }
 

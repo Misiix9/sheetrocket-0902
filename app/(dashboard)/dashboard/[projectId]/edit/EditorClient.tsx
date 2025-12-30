@@ -35,10 +35,11 @@ export default function EditorClient({ project }: EditorClientProps) {
     }
     return { html: '', css: '', js: '' };
   });
-  const [editMode, setEditMode] = useState<'visual' | 'code'>('visual');
+  const [editMode, setEditMode] = useState<'visual' | 'code' | 'deployments'>('visual');
   const [isPreviewLoading, setIsPreviewLoading] = useState(false);
   const [viewMode, setViewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeploying, setIsDeploying] = useState(false);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const updatePreview = useCallback(async () => {
@@ -110,6 +111,59 @@ export default function EditorClient({ project }: EditorClientProps) {
     }
   };
 
+  const handleDeploy = async () => {
+    if (!confirm('Are you sure you want to deploy these changes to your live site?')) {
+      return;
+    }
+
+    setIsDeploying(true);
+    try {
+      // Save changes first
+      const saveResponse = await fetch(`/api/projects/${project.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          templateId,
+          customization,
+          advancedCode: editMode === 'code' ? JSON.stringify(advancedCode) : null,
+        }),
+      });
+
+      if (!saveResponse.ok) {
+        throw new Error('Failed to save changes before deployment');
+      }
+
+      const response = await fetch('/api/deploy', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          projectId: project.id,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok) {
+        alert(`Successfully deployed! Your site is live.`);
+        if (result.data?.url) {
+          window.open(result.data.url, '_blank');
+        }
+        router.refresh();
+      } else {
+        alert(`Deployment failed: ${result.error || 'Unknown error'}`);
+      }
+    } catch (error: any) {
+      console.error('Deployment error:', error);
+      alert(error.message || 'An error occurred during deployment');
+    } finally {
+      setIsDeploying(false);
+    }
+  };
+
   const handleResetCode = () => {
     if (confirm('Are you sure you want to reset the code? This will revert to the default template.')) {
       setAdvancedCode({ html: '', css: '', js: '' });
@@ -171,11 +225,21 @@ export default function EditorClient({ project }: EditorClientProps) {
             >
               Code
             </button>
+            <button
+              onClick={() => setEditMode('deployments')}
+              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                editMode === 'deployments'
+                  ? 'bg-white text-blue-600 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              History
+            </button>
           </div>
         </div>
 
-        <div className="flex items-center space-x-4">
-          <div className="flex rounded-lg border border-gray-200 bg-gray-50 p-1">
+        <div className="flex items-center space-x-3">
+          <div className="mr-2 flex rounded-lg border border-gray-200 bg-gray-50 p-1">
             <button
               onClick={() => setViewMode('desktop')}
               className={`rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
@@ -200,10 +264,18 @@ export default function EditorClient({ project }: EditorClientProps) {
 
           <button
             onClick={handleSave}
-            disabled={isSaving}
+            disabled={isSaving || isDeploying}
+            className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-all hover:bg-gray-50 disabled:opacity-50"
+          >
+            {isSaving ? 'Saving...' : 'Save'}
+          </button>
+
+          <button
+            onClick={handleDeploy}
+            disabled={isSaving || isDeploying}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-all hover:bg-blue-700 disabled:opacity-50"
           >
-            {isSaving ? 'Saving...' : 'Save Changes'}
+            {isDeploying ? 'Deploying...' : 'Deploy Live'}
           </button>
         </div>
       </header>

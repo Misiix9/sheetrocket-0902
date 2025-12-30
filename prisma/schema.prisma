@@ -124,6 +124,7 @@ model Project {
   lastViewReset       DateTime @default(now())
   
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deployments Deployment[]
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -131,6 +132,27 @@ model Project {
   @@unique([userId, slug])
   @@index([userId])
   @@map("projects")
+}
+
+model Deployment {
+  id          String   @id @default(cuid())
+  projectId   String
+  status      DeploymentStatus @default(PENDING)
+  url         String?
+  error       String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@map("deployments")
+}
+
+enum DeploymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
 }
 
 enum ProjectStatus {
