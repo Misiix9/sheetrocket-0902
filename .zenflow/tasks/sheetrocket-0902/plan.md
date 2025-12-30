@@ -195,7 +195,8 @@ Save to `{@artifacts_path}/plan.md`.
 - Add CORS configuration
 - **Verification**: Public API returns correct sheet data as JSON
 
-### [ ] Step: Rate Limiting System
+### [x] Step: Rate Limiting System
+<!-- chat-id: 8902d0a2-3229-49f2-b5e1-e95e40fc7afd -->
 - Create rate limiting utility in `lib/rate-limit.ts`
 - Implement per-project daily request counter
 - Add rate limit enforcement to public API
@@ -204,7 +205,8 @@ Save to `{@artifacts_path}/plan.md`.
 - Implement daily counter reset logic
 - **Verification**: Rate limiting works correctly for free tier (100 requests/day)
 
-### [ ] Step: API Analytics Tracking
+### [x] Step: API Analytics Tracking
+<!-- chat-id: 56e41d80-0cb4-4de6-9c77-fcdd73393ce8 -->
 - Increment API call counters on each request
 - Implement background job for daily counter reset
 - Create analytics display in dashboard

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { googleSheetsService } from '@/lib/google-sheets';
 import { projectService } from '@/lib/services/project.service';
+import { rateLimiter } from '@/lib/rate-limit';
 import { ProjectStatus, SheetConnectionType } from '@prisma/client';
 
 export async function GET(
@@ -41,6 +42,9 @@ export async function GET(
           userId: user.id,
           slug: slug,
         },
+      },
+      include: {
+        user: true,
       },
     });
 
@@ -84,6 +88,35 @@ export async function GET(
       );
     }
 
+    const rateLimitCheck = await rateLimiter.checkApiCallLimit(project);
+
+    if (!rateLimitCheck.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: rateLimitCheck.error,
+          rateLimit: {
+            limit: rateLimitCheck.limit,
+            current: rateLimitCheck.current,
+            remaining: rateLimitCheck.remaining,
+            resetAt: rateLimitCheck.resetAt.toISOString(),
+          },
+        },
+        {
+          status: 429,
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Methods': 'GET, OPTIONS',
+            'Access-Control-Allow-Headers': 'Content-Type',
+            'X-RateLimit-Limit': rateLimitCheck.limit.toString(),
+            'X-RateLimit-Remaining': rateLimitCheck.remaining.toString(),
+            'X-RateLimit-Reset': rateLimitCheck.resetAt.toISOString(),
+            'Retry-After': Math.ceil((rateLimitCheck.resetAt.getTime() - Date.now()) / 1000).toString(),
+          },
+        }
+      );
+    }
+
     let sheetData;
     try {
       if (project.sheetConnectionType === SheetConnectionType.PUBLIC) {
@@ -122,6 +155,10 @@ export async function GET(
 
     await projectService.incrementApiCalls(project.id);
 
+    const remainingAfterIncrement = rateLimitCheck.limit === -1 
+      ? -1 
+      : Math.max(0, rateLimitCheck.remaining - 1);
+
     return NextResponse.json(
       {
         success: true,
@@ -139,6 +176,9 @@ export async function GET(
           'Access-Control-Allow-Methods': 'GET, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type',
           'Cache-Control': 'public, s-maxage=0, stale-while-revalidate=60',
+          'X-RateLimit-Limit': rateLimitCheck.limit.toString(),
+          'X-RateLimit-Remaining': remainingAfterIncrement.toString(),
+          'X-RateLimit-Reset': rateLimitCheck.resetAt.toISOString(),
         },
       }
     );
