@@ -290,7 +290,8 @@ Save to `{@artifacts_path}/plan.md`.
 - Create complete static site bundle
 - **Verification**: Can generate static HTML/CSS/JS from project settings
 
-### [ ] Step: Blob Storage Integration
+### [x] Step: Blob Storage Integration
+<!-- chat-id: ed5831bd-d570-41d6-bbb4-b835dccca991 -->
 - Set up Vercel Blob Storage
 - Create storage utility in `lib/storage.ts`
 - Implement file upload to blob storage

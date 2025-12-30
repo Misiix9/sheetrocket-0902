@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { renderTemplate } from './template.service';
 import { TemplateCustomization } from '@/types/template';
+import { storageService } from '@/lib/storage';
 
 export class DeployService {
   /**
@@ -60,6 +61,52 @@ export class DeployService {
         type: 'text/html',
       },
     ];
+  }
+
+  /**
+   * Deploys the project to blob storage
+   */
+  async deploySite(projectId: string, userId: string) {
+    const bundle = await this.getCompleteBundle(projectId, userId);
+    const indexFile = bundle.find((f) => f.path === 'index.html');
+
+    if (!indexFile) {
+      throw new Error('Index file not found in bundle');
+    }
+
+    // Get the project to get the slug and username for the path
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      include: { user: true },
+    });
+
+    if (!project) {
+      throw new Error('Project not found');
+    }
+
+    // Define the path in blob storage
+    const storagePath = `sites/${project.user.username}/${project.slug}/index.html`;
+
+    // Upload to blob storage
+    const blob = await storageService.uploadFile(
+      storagePath,
+      indexFile.content,
+      indexFile.type
+    );
+
+    // Update the project in the database
+    const updatedProject = await prisma.project.update({
+      where: { id: projectId },
+      data: {
+        deployedUrl: blob.url,
+        lastDeployedAt: new Date(),
+      },
+    });
+
+    return {
+      project: updatedProject,
+      url: blob.url,
+    };
   }
 }
 
