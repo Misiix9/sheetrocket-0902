@@ -13,39 +13,40 @@ export class GoogleSheetsService {
     );
   }
 
-  private handleGoogleError(error: any, context: string): never {
-    if (error.code === 403) {
+  private handleGoogleError(error: unknown, context: string): never {
+    const err = error as { code?: number; message?: string };
+    if (err.code === 403) {
       throw new AppError(
         'SHEET_NOT_ACCESSIBLE',
         'Sheet is not publicly accessible or you do not have permission',
         403,
-        { context, originalError: error.message }
+        { context, originalError: err.message || 'Unknown error' }
       );
     }
 
-    if (error.code === 404) {
+    if (err.code === 404) {
       throw new AppError(
         'SHEET_FETCH_ERROR',
         'Sheet not found. Please check the sheet ID.',
         404,
-        { context, originalError: error.message }
+        { context, originalError: err.message || 'Unknown error' }
       );
     }
 
-    if (error.code === 400) {
+    if (err.code === 400) {
       throw new AppError(
         'INVALID_REQUEST',
         'Invalid sheet ID or range format',
         400,
-        { context, originalError: error.message }
+        { context, originalError: err.message || 'Unknown error' }
       );
     }
 
     throw new AppError(
       'GOOGLE_API_ERROR',
-      `Google Sheets API error: ${error.message || 'Unknown error'}`,
+      `Google Sheets API error: ${err.message || 'Unknown error'}`,
       502,
-      { context, originalError: error.message }
+      { context, originalError: err.message || 'Unknown error' }
     );
   }
 
@@ -257,17 +258,18 @@ export class GoogleSheetsService {
     }
   }
 
-  private parseSheetData(values: any[][]) {
+  private parseSheetData(values: unknown[][]) {
     if (values.length === 0) {
       return { headers: [], rows: [] };
     }
 
-    const headers = values[0].map((header, index) => 
-      header || `Column${index + 1}`
-    );
+    const headers = values[0].map((header, index) => {
+      const headerStr = String(header || `Column${index + 1}`);
+      return headerStr;
+    });
 
-    const rows = values.slice(1).map(row => {
-      const obj: Record<string, any> = {};
+    const rows = values.slice(1).map((row) => {
+      const obj: Record<string, string | number | boolean | null> = {};
       headers.forEach((header, index) => {
         obj[header] = this.inferType(row[index]);
       });
@@ -277,20 +279,23 @@ export class GoogleSheetsService {
     return { headers, rows };
   }
 
-  private inferType(value: any) {
+  private inferType(
+    value: unknown
+  ): string | number | boolean | null {
     if (value === undefined || value === null || value === '') {
       return null;
     }
 
-    const numValue = Number(value);
-    if (!isNaN(numValue) && value.toString() === numValue.toString()) {
+    const strValue = String(value);
+    const numValue = Number(strValue);
+    if (!isNaN(numValue) && strValue === numValue.toString()) {
       return numValue;
     }
 
-    if (value.toLowerCase() === 'true') return true;
-    if (value.toLowerCase() === 'false') return false;
+    if (strValue.toLowerCase() === 'true') return true;
+    if (strValue.toLowerCase() === 'false') return false;
 
-    return value;
+    return strValue;
   }
 
   parseSheetUrl(url: string): string | null {

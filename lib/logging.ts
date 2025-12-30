@@ -7,7 +7,7 @@ export interface LogContext {
   statusCode?: number;
   duration?: number;
   error?: string;
-  [key: string]: any;
+  [key: string]: string | number | undefined;
 }
 
 const isDevelopment = process.env.NODE_ENV === 'development';

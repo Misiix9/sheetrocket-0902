@@ -7,14 +7,14 @@ export interface ApiHandlerOptions {
   corsEnabled?: boolean;
 }
 
-const defaultCorsHeaders = {
+const defaultCorsHeaders: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 };
 
-export function createApiResponse(
-  data: any,
+export function createApiResponse<T>(
+  data: T,
   statusCode: number = 200,
   corsEnabled: boolean = false
 ) {
@@ -53,10 +53,10 @@ export async function handleApiError(
 }
 
 export function wrapApiHandler(
-  handler: (...args: any[]) => Promise<NextResponse>,
+  handler: (...args: unknown[]) => Promise<NextResponse>,
   options: ApiHandlerOptions = {}
 ) {
-  return async (...args: any[]): Promise<NextResponse> => {
+  return async (...args: unknown[]): Promise<NextResponse> => {
     const startTime = Date.now();
 
     try {

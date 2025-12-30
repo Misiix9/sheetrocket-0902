@@ -1,4 +1,3 @@
-import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { googleSheetsService } from '@/lib/google-sheets';
 import { AppError, createSuccessResponse } from '@/lib/errors';

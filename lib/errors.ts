@@ -25,7 +25,7 @@ export interface ErrorResponse {
   error: {
     code: ErrorCode;
     message: string;
-    details?: Record<string, any>;
+    details?: Record<string, string | number | boolean>;
   };
 }
 
@@ -41,7 +41,7 @@ export class AppError extends Error {
     public code: ErrorCode,
     message: string,
     public statusCode: number = 500,
-    public details?: Record<string, any>
+    public details?: Record<string, string | number | boolean>
   ) {
     super(message);
     this.name = 'AppError';
@@ -51,7 +51,7 @@ export class AppError extends Error {
 export function createErrorResponse(
   code: ErrorCode,
   message: string,
-  details?: Record<string, any>
+  details?: Record<string, string | number | boolean>
 ): ErrorResponse {
   return {
     success: false,
@@ -71,7 +71,7 @@ export function createSuccessResponse<T>(data: T): SuccessResponse<T> {
 }
 
 export function getErrorStatusCode(code: ErrorCode): number {
-  const statusMap: Record<ErrorCode, number> = {
+  const statusMap: Readonly<Record<ErrorCode, number>> = {
     UNAUTHORIZED: 401,
     FORBIDDEN: 403,
     NOT_FOUND: 404,
