@@ -226,7 +226,8 @@ Save to `{@artifacts_path}/plan.md`.
 
 ### Phase 4: Template System
 
-### [ ] Step: Template Configuration
+### [x] Step: Template Configuration
+<!-- chat-id: d71be771-2811-4cc6-ba90-431275104f7f -->
 - Create template type definitions in `types/template.ts`
 - Create template configuration in `config/templates.ts`
 - Design 3 initial templates (menu, directory, portfolio)
