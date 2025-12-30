@@ -281,7 +281,8 @@ Save to `{@artifacts_path}/plan.md`.
 
 ### Phase 5: Website Deployment
 
-### [ ] Step: Static Site Generation
+### [x] Step: Static Site Generation
+<!-- chat-id: cd3baa07-e870-49f4-a021-65bbd78acbd1 -->
 - Create deployment service in `lib/services/deploy.service.ts`
 - Implement HTML generation from template + customization
 - Implement CSS injection with user styles
